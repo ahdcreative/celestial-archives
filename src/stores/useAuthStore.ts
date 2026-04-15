@@ -6,51 +6,58 @@ export const useAuthStore = defineStore('auth', {
   state: () => ({
     user: null as User | null,
     session: null as Session | null,
-    isInitialized: false, // Utile per mostrare un loader mentre Supabase controlla la sessione
+    isAdmin: false, // Il nostro nuovo stato reattivo
+    isInitialized: false,
   }),
 
-  getters: {
-    isAuthenticated: (state) => !!state.user,
-  },
-
   actions: {
-    // 1. Inizializza l'ascoltatore di sessione (lo chiameremo poi in App.vue)
     async initialize() {
-      // Recupera la sessione attuale all'avvio
       const {
         data: { session },
-        error,
       } = await supabase.auth.getSession()
 
-      if (!error && session) {
+      if (session) {
         this.session = session
         this.user = session.user
+        await this.fetchProfile(session.user.id) // Recuperiamo il flag is_admin
       }
 
       this.isInitialized = true
 
-      // Mettiamoci in ascolto di futuri cambiamenti (login, logout, token refresh)
-      supabase.auth.onAuthStateChange((_event, newSession) => {
+      supabase.auth.onAuthStateChange(async (_event, newSession) => {
         this.session = newSession
         this.user = newSession?.user || null
+        if (newSession?.user) {
+          await this.fetchProfile(newSession.user.id)
+        } else {
+          this.isAdmin = false
+        }
       })
     },
 
-    // 2. Metodo per fare il login (Useremo Email e Password per te come Admin)
-    async signIn(email: string, password: string) {
-      const { data, error } = await supabase.auth.signInWithPassword({
-        email,
-        password,
-      })
+    // Funzione interna per recuperare i metadati del profilo
+    async fetchProfile(userId: string) {
+      const { data, error } = await supabase
+        .from('profiles')
+        .select('is_admin')
+        .eq('id', userId)
+        .single()
 
+      if (!error && data) {
+        this.isAdmin = data.is_admin
+      }
+    },
+
+    async signIn(email: string, password: string) {
+      const { data, error } = await supabase.auth.signInWithPassword({ email, password })
       if (error) throw error
       return data
     },
 
-    // 3. Metodo per uscire
     async signOut() {
       const { error } = await supabase.auth.signOut()
       if (error) throw error
+      this.isAdmin = false
     },
   },
 })
