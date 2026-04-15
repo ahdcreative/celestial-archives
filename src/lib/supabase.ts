@@ -13,3 +13,9 @@ if (!supabaseUrl || !supabaseAnonKey) {
 
 // Inizializziamo il tutto
 export const supabase = createClient(supabaseUrl, supabaseAnonKey)
+
+export const getStorageUrl = (bucket: 'covers' | 'tracks', path: string | null) => {
+  if (!path) return ''
+  const { data } = supabase.storage.from(bucket).getPublicUrl(path)
+  return data.publicUrl
+}
