@@ -11,6 +11,11 @@ const routes: RouteRecordRaw[] = [
     name: 'ReleaseDetail',
     component: () => import('@/views/ReleaseDetail.vue'),
   },
+  {
+    path: '/admin',
+    name: 'Admin',
+    component: () => import('@/views/admin/AdminDashboard.vue')
+  },
 ]
 
 export const router = createRouter({
